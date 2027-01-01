@@ -49,7 +49,7 @@ steps:
     check: $metrics.best >= $at_least
 ```
 
- The page draws the steps before the start, and shows their state while they run:
+The page draws the steps before the start, and shows their state while they run:
 
 ![A running flow](docs/assets/screenshots/flow-run.png)
 
