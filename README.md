@@ -156,3 +156,7 @@ Secrets are read from `~/.config/rk/{telegram,aws_s3}.env` or `~/secrets/` (KEY=
 Install: `uv tool install ~/runkit` (Mac, box). In a Modal image add `pip_install("boto3")` and the package, and pass the secrets with a `modal.Secret`.
 
 Tests of the whole repo: `make setup`, then `make check`.
+
+## License
+
+MIT, see [`LICENSE`](LICENSE). Not covered by it: the IBM Plex fonts inside the page (SIL Open Font License 1.1), and the product icons in the pictures, which belong to their owners.
