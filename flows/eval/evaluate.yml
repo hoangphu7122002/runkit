@@ -1,0 +1,15 @@
+name: evaluate
+about: Run one or more jobs, read a number from the metrics file they write, stop when it is too low.
+params:
+  jobs: {type: jobs, help: Each writes a metrics file into its outputs}
+  key: {type: text, help: "The number to read from that file, like ndcg"}
+  file: {type: text, default: metrics.json, help: Name of the metrics file}
+  at_least: {type: number, default: -1000000000, help: The flow fails when the best number is lower}
+max_usd: 20
+steps:
+  - name: run
+    job: $jobs
+  - function: metrics
+    with: {parts: $run.outputs, file: $file, key: $key}
+  - name: good-enough
+    check: $metrics.best >= $at_least

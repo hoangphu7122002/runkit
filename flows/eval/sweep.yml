@@ -1,0 +1,19 @@
+name: sweep
+about: Many settings on little data, then only the best one on everything. The jobs read RK_FRACTION.
+params:
+  jobs: {type: jobs, help: "One per setting. They read RK_FRACTION and write a metrics file"}
+  key: {type: text, help: "The number to compare, higher is better"}
+  file: {type: text, default: metrics.json, help: Name of the metrics file}
+  fraction: {type: text, default: "0.05", help: Share of the data in the first round; a slow starter can be dropped wrongly}
+max_usd: 20
+steps:
+  - name: try
+    job: $jobs
+    env: {RK_FRACTION: $fraction}
+    tolerate: 0.5
+  - function: metrics
+    with: {parts: $try.outputs, file: $file, key: $key}
+  - name: full
+    job: $jobs
+    only: $metrics.best_part
+    env: {RK_FRACTION: "1"}

@@ -1,0 +1,21 @@
+name: batch-infer
+about: One job over much data. A trial measures the speed, the work is split, every shard resumes alone, the parts are joined.
+params:
+  job: {type: job, help: "Reads RK_SHARD and RK_SHARDS, shows progress, writes its part as .jsonl"}
+  target_minutes: {type: number, default: 15, help: Minutes of work in one shard}
+  max_shards: {type: number, default: 20, help: At most this many machines at once}
+  tolerate: {type: number, default: 0, help: "Share of shards that may fail: 0.02 = two in a hundred"}
+  key: {type: text, default: "", help: "Field that names an item, to find items that are there twice"}
+  expect: {type: number, default: 0, help: "How many items there must be at the end; 0 = not checked"}
+  merge_place: {type: text, default: auto, help: "auto, lambda, or ecs for very large files"}
+  merge_minutes: {type: number, default: 10, help: Time for joining the parts}
+max_usd: 20
+steps:
+  - name: infer
+    job: $job
+    split: {target_minutes: $target_minutes, max_shards: $max_shards}
+    tolerate: $tolerate
+  - function: merge
+    place: $merge_place
+    minutes: $merge_minutes
+    with: {parts: $infer.outputs, key: $key, expect: $expect}

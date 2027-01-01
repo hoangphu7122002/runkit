@@ -1,0 +1,471 @@
+{
+ "Comment": "submit: made from flows/ by `rk flow build`, do not edit",
+ "StartAt": "tracks: plan",
+ "States": {
+  "tracks: plan": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": "$.plan",
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "plan",
+     "run.$": "$.run",
+     "step": {
+      "name": "tracks",
+      "job": "$jobs",
+      "kind": "job"
+     }
+    }
+   },
+   "ResultSelector": {
+    "items.$": "$.Payload.items"
+   },
+   "Next": "tracks",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "tracks": {
+   "Type": "Map",
+   "ItemsPath": "$.plan.items",
+   "MaxConcurrency": 40,
+   "ResultPath": null,
+   "ItemSelector": {
+    "run.$": "$.run",
+    "item.$": "$$.Map.Item.Value"
+   },
+   "ItemProcessor": {
+    "ProcessorConfig": {
+     "Mode": "INLINE"
+    },
+    "StartAt": "tracks: one",
+    "States": {
+     "tracks: one": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Retry": [
+       {
+        "ErrorEquals": [
+         "Lambda.ServiceException",
+         "Lambda.AWSLambdaException",
+         "Lambda.SdkClientException",
+         "Lambda.TooManyRequestsException",
+         "Conflict"
+        ],
+        "IntervalSeconds": 3,
+        "MaxAttempts": 5,
+        "BackoffRate": 2,
+        "JitterStrategy": "FULL"
+       }
+      ],
+      "ResultPath": null,
+      "Parameters": {
+       "FunctionName": "${flow_lambda}",
+       "Payload": {
+        "op": "start",
+        "run.$": "$.run",
+        "step": {
+         "name": "tracks",
+         "job": "$jobs",
+         "kind": "job"
+        },
+        "token.$": "$$.Task.Token",
+        "item.$": "$.item"
+       }
+      },
+      "TimeoutSeconds": 1209600,
+      "End": true
+     }
+    }
+   },
+   "Next": "tracks: done",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "tracks: done": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "done",
+     "run.$": "$.run",
+     "step": {
+      "name": "tracks",
+      "job": "$jobs",
+      "kind": "job"
+     }
+    }
+   },
+   "Next": "package: plan",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "package: plan": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": "$.plan",
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "plan",
+     "run.$": "$.run",
+     "step": {
+      "name": "package",
+      "job": "$pack",
+      "inputs": "$tracks.jobs",
+      "kind": "job"
+     }
+    }
+   },
+   "ResultSelector": {
+    "items.$": "$.Payload.items"
+   },
+   "Next": "package",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "package": {
+   "Type": "Map",
+   "ItemsPath": "$.plan.items",
+   "MaxConcurrency": 40,
+   "ResultPath": null,
+   "ItemSelector": {
+    "run.$": "$.run",
+    "item.$": "$$.Map.Item.Value"
+   },
+   "ItemProcessor": {
+    "ProcessorConfig": {
+     "Mode": "INLINE"
+    },
+    "StartAt": "package: one",
+    "States": {
+     "package: one": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Retry": [
+       {
+        "ErrorEquals": [
+         "Lambda.ServiceException",
+         "Lambda.AWSLambdaException",
+         "Lambda.SdkClientException",
+         "Lambda.TooManyRequestsException",
+         "Conflict"
+        ],
+        "IntervalSeconds": 3,
+        "MaxAttempts": 5,
+        "BackoffRate": 2,
+        "JitterStrategy": "FULL"
+       }
+      ],
+      "ResultPath": null,
+      "Parameters": {
+       "FunctionName": "${flow_lambda}",
+       "Payload": {
+        "op": "start",
+        "run.$": "$.run",
+        "step": {
+         "name": "package",
+         "job": "$pack",
+         "inputs": "$tracks.jobs",
+         "kind": "job"
+        },
+        "token.$": "$$.Task.Token",
+        "item.$": "$.item"
+       }
+      },
+      "TimeoutSeconds": 1209600,
+      "End": true
+     }
+    }
+   },
+   "Next": "package: done",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "package: done": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "done",
+     "run.$": "$.run",
+     "step": {
+      "name": "package",
+      "job": "$pack",
+      "inputs": "$tracks.jobs",
+      "kind": "job"
+     }
+    }
+   },
+   "Next": "review",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "review": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "start",
+     "run.$": "$.run",
+     "step": {
+      "name": "review",
+      "approve": "Look at the packed file, then upload it yourself",
+      "hours": "$hours",
+      "kind": "approve"
+     },
+     "token.$": "$$.Task.Token",
+     "item": "0"
+    }
+   },
+   "TimeoutSeconds": 1209600,
+   "Next": "review: done",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "review: done": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "done",
+     "run.$": "$.run",
+     "step": {
+      "name": "review",
+      "approve": "Look at the packed file, then upload it yourself",
+      "hours": "$hours",
+      "kind": "approve"
+     }
+    }
+   },
+   "Next": "finish",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "finish": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "finish",
+     "run.$": "$.run"
+    }
+   },
+   "End": true,
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "failed": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "fail",
+     "run.$": "$.run",
+     "error.$": "$.error"
+    }
+   },
+   "Next": "stop"
+  },
+  "stop": {
+   "Type": "Fail",
+   "Error": "FlowFailed",
+   "Cause": "see the flow in rk"
+  }
+ }
+}

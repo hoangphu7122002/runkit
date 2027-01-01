@@ -1,0 +1,31 @@
+train:
+  image: train-torch
+  gpu: [L4, A10]
+  max_hours: 0.5
+  memory_gib: 8
+  command: python train.py --steps 400
+  checkpoint_dir: ckpt
+  outputs: [out]
+  measure: [L4, A10, L40S]
+infer:
+  image: infer-embed
+  gpu: [L4]
+  max_hours: 0.5
+  memory_gib: 8
+  models: [Qwen/Qwen3-0.6B]
+  command: python infer.py
+  shards: 2
+  outputs: [out]
+  partial_outputs: [out]
+  score: python merge.py
+ddp:
+  image: train-torch
+  gpu: [L4, A10]
+  count: 2
+  max_hours: 0.5
+  memory_gib: 16
+  cpu: 4
+  command: torchrun --standalone --nproc-per-node=$RK_GPUS train_ddp.py
+  checkpoint_dir: ckpt
+  outputs: [out]
+  measure: ["L4:1", "L4:2", "L4:4", "L40S:1"]

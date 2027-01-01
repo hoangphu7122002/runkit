@@ -1,0 +1,16 @@
+name: submit
+about: The tracks of a competition side by side, then one job that packs and checks the file, then a person looks. Uploads nothing.
+params:
+  jobs: {type: jobs, help: One per track}
+  pack: {type: job, help: "Gets the outputs of all of them in its folder, packs the file, fails when the format is wrong"}
+  hours: {type: number, default: 48, help: No answer by then counts as no}
+max_usd: 20
+steps:
+  - name: tracks
+    job: $jobs
+  - name: package
+    job: $pack
+    inputs: $tracks.jobs
+  - name: review
+    approve: Look at the packed file, then upload it yourself
+    hours: $hours

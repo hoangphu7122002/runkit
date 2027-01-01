@@ -1,0 +1,394 @@
+{
+ "Comment": "batch-infer: made from flows/ by `rk flow build`, do not edit",
+ "StartAt": "infer: trial",
+ "States": {
+  "infer: trial": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "start",
+     "run.$": "$.run",
+     "step": {
+      "name": "infer",
+      "job": "$job",
+      "split": {
+       "target_minutes": "$target_minutes",
+       "max_shards": "$max_shards"
+      },
+      "tolerate": "$tolerate",
+      "kind": "job"
+     },
+     "token.$": "$$.Task.Token",
+     "item": "trial"
+    }
+   },
+   "TimeoutSeconds": 1209600,
+   "Next": "infer: plan",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "infer: plan": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": "$.plan",
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "plan",
+     "run.$": "$.run",
+     "step": {
+      "name": "infer",
+      "job": "$job",
+      "split": {
+       "target_minutes": "$target_minutes",
+       "max_shards": "$max_shards"
+      },
+      "tolerate": "$tolerate",
+      "kind": "job"
+     }
+    }
+   },
+   "ResultSelector": {
+    "items.$": "$.Payload.items"
+   },
+   "Next": "infer",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "infer": {
+   "Type": "Map",
+   "ItemsPath": "$.plan.items",
+   "MaxConcurrency": 40,
+   "ResultPath": null,
+   "ItemSelector": {
+    "run.$": "$.run",
+    "item.$": "$$.Map.Item.Value"
+   },
+   "ItemProcessor": {
+    "ProcessorConfig": {
+     "Mode": "INLINE"
+    },
+    "StartAt": "infer: one",
+    "States": {
+     "infer: one": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Retry": [
+       {
+        "ErrorEquals": [
+         "Lambda.ServiceException",
+         "Lambda.AWSLambdaException",
+         "Lambda.SdkClientException",
+         "Lambda.TooManyRequestsException",
+         "Conflict"
+        ],
+        "IntervalSeconds": 3,
+        "MaxAttempts": 5,
+        "BackoffRate": 2,
+        "JitterStrategy": "FULL"
+       }
+      ],
+      "ResultPath": null,
+      "Parameters": {
+       "FunctionName": "${flow_lambda}",
+       "Payload": {
+        "op": "start",
+        "run.$": "$.run",
+        "step": {
+         "name": "infer",
+         "job": "$job",
+         "split": {
+          "target_minutes": "$target_minutes",
+          "max_shards": "$max_shards"
+         },
+         "tolerate": "$tolerate",
+         "kind": "job"
+        },
+        "token.$": "$$.Task.Token",
+        "item.$": "$.item"
+       }
+      },
+      "TimeoutSeconds": 1209600,
+      "End": true
+     }
+    }
+   },
+   "Next": "infer: done",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "infer: done": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "done",
+     "run.$": "$.run",
+     "step": {
+      "name": "infer",
+      "job": "$job",
+      "split": {
+       "target_minutes": "$target_minutes",
+       "max_shards": "$max_shards"
+      },
+      "tolerate": "$tolerate",
+      "kind": "job"
+     }
+    }
+   },
+   "Next": "merge",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "merge": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "start",
+     "run.$": "$.run",
+     "step": {
+      "function": "merge",
+      "place": "$merge_place",
+      "minutes": "$merge_minutes",
+      "with": {
+       "parts": "$infer.outputs",
+       "key": "$key",
+       "expect": "$expect"
+      },
+      "kind": "function",
+      "name": "merge"
+     },
+     "token.$": "$$.Task.Token",
+     "item": "0"
+    }
+   },
+   "TimeoutSeconds": 1209600,
+   "Next": "merge: done",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "merge: done": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "done",
+     "run.$": "$.run",
+     "step": {
+      "function": "merge",
+      "place": "$merge_place",
+      "minutes": "$merge_minutes",
+      "with": {
+       "parts": "$infer.outputs",
+       "key": "$key",
+       "expect": "$expect"
+      },
+      "kind": "function",
+      "name": "merge"
+     }
+    }
+   },
+   "Next": "finish",
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "finish": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "finish",
+     "run.$": "$.run"
+    }
+   },
+   "End": true,
+   "Catch": [
+    {
+     "ErrorEquals": [
+      "States.ALL"
+     ],
+     "ResultPath": "$.error",
+     "Next": "failed"
+    }
+   ]
+  },
+  "failed": {
+   "Type": "Task",
+   "Resource": "arn:aws:states:::lambda:invoke",
+   "Retry": [
+    {
+     "ErrorEquals": [
+      "Lambda.ServiceException",
+      "Lambda.AWSLambdaException",
+      "Lambda.SdkClientException",
+      "Lambda.TooManyRequestsException",
+      "Conflict"
+     ],
+     "IntervalSeconds": 3,
+     "MaxAttempts": 5,
+     "BackoffRate": 2,
+     "JitterStrategy": "FULL"
+    }
+   ],
+   "ResultPath": null,
+   "Parameters": {
+    "FunctionName": "${flow_lambda}",
+    "Payload": {
+     "op": "fail",
+     "run.$": "$.run",
+     "error.$": "$.error"
+    }
+   },
+   "Next": "stop"
+  },
+  "stop": {
+   "Type": "Fail",
+   "Error": "FlowFailed",
+   "Cause": "see the flow in rk"
+  }
+ }
+}
