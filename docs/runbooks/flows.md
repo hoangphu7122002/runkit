@@ -2,7 +2,7 @@
 
 ![Flows](../assets/flows.png)
 
-![Steps of each flow](../assets/flow-steps.png)
+One picture per flow: [batch-infer](../assets/flows/batch-infer.png), [evaluate](../assets/flows/evaluate.png), [sweep](../assets/flows/sweep.png), [submit](../assets/flows/submit.png).
 
 A flow is a list of steps. `rk flow catalog` shows the shared ones.
 

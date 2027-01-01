@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 
-from .bundle import upload
+from .bundle import bucket, upload
 from .experiments import plan
 
 MARK = {"succeeded": "✓", "done": "✓", "running": "▶", "waiting": "?", "pending": "·", "failed": "✗", "rejected": "✗", "stopped": "■"}
@@ -114,7 +113,7 @@ def cmd_flow(a, g):
                 specs += mine
                 params[k] = mine if kind == "jobs" else mine[0]
         if specs:
-            key, n, mb = upload(root, os.environ["RK_BUCKET"])
+            key, n, mb = upload(root, bucket())
             print(f"code: {n} files, {mb:.1f} MB")
             for s in specs:
                 s.bundle = key

@@ -1,4 +1,4 @@
-"""rk go | cost | ps | log | stop | resume | rerun | results | pull | shell | models | capacity | spend | serve | key | flow | limits | watch | images | init"""
+"""rk go | cost | ps | log | stop | resume | rerun | results | pull | shell | models | capacity | spend | serve | key | flow | limits | watch | images | init | local"""
 from __future__ import annotations
 
 import argparse
@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ...core.job.model.job_spec import TERMINAL
-from .bundle import upload
+from .bundle import bucket, client, upload
 from .experiments import TEMPLATE, plan
 from .flow_commands import cmd_flow, cmd_limits
 from .gateway import ApiError, Gateway
@@ -110,7 +110,7 @@ def cmd_go(a, g):
             if r.returncode:
                 print((r.stdout + r.stderr)[-2000:])
                 raise ValueError("make smoke failed: nothing was started (--no-check skips it)")
-    key, n, mb = upload(root, os.environ["RK_BUCKET"])
+    key, n, mb = upload(root, bucket())
     print(f"code: {n} files, {mb:.1f} MB")
     for p in plans:
         p["spec"].bundle = key
@@ -156,7 +156,7 @@ def cmd_go(a, g):
 def cmd_cost(a, g):
     root = root_dir()
     p = plan(root, a.config, a.profile)
-    p["spec"].bundle, _, _ = upload(root, os.environ["RK_BUCKET"])
+    p["spec"].bundle, _, _ = upload(root, bucket())
     gpus = a.gpu.split(",") if a.gpu else p["measure"]
     show_costs(measure(g, p["spec"], gpus, a.seconds), p["shards"])
 
@@ -247,8 +247,13 @@ def cmd_results(a, g):
 
 
 def _s3():
-    import boto3
-    return boto3.client("s3"), os.environ["RK_BUCKET"]
+    return client(), bucket()
+
+
+def cmd_local(a, g):
+    """Page, API and scheduler on this machine: no cloud account, nothing billed."""
+    from ..local.server import serve
+    return serve(a.port, a.at_once, a.demo)
 
 
 def cmd_pull(a, g):
@@ -356,12 +361,14 @@ def parser(sub) -> dict:
     add("watch", cmd_watch, "schedule from this terminal", o("--once", **flag))
     add("images", cmd_images, "list the containers; with names or --all, build and publish them", o("names", nargs="*"), o("--all", action="store_true"))
     add("init", cmd_init, "write gpu.yaml")
+    add("local", cmd_local, "the whole gateway on this machine, without a cloud account", o("--port", type=int, default=8765),
+        o("--at-once", type=int, default=2, help="jobs that run side by side"), o("--demo", **flag))
     return fn
 
 
 def main(fn, a) -> int:
     try:
-        g = None if a.cmd in ("images", "init", "shell") or a.cmd == "flow" and a.what in ("check", "build") else Gateway()
+        g = None if a.cmd in ("images", "init", "shell", "local") or a.cmd == "flow" and a.what in ("check", "build") else Gateway()
         return fn[a.cmd](a, g) or 0
     except (ApiError, ValueError, KeyError) as e:
         print(f"rk {a.cmd}: {e}", file=sys.stderr)

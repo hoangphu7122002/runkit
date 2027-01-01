@@ -20,7 +20,7 @@ forbidden_modules = ["rk.adapters", "rk.apps", "boto3", "botocore", "modal"]
 [[tool.importlinter.contracts]]
 name = "adapter technologies are independent"
 type = "independence"
-modules = ["rk.adapters.aws", "rk.adapters.composite", "rk.adapters.huggingface", "rk.adapters.kaggle", "rk.adapters.memory", "rk.adapters.modal", "rk.adapters.telegram"]
+modules = ["rk.adapters.aws", "rk.adapters.composite", "rk.adapters.huggingface", "rk.adapters.kaggle", "rk.adapters.local", "rk.adapters.memory", "rk.adapters.modal", "rk.adapters.telegram"]
 
 [[tool.importlinter.contracts]]
 name = "only wiring and the CLI import adapters"

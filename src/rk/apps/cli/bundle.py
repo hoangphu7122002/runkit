@@ -5,6 +5,7 @@ import fnmatch
 import gzip
 import hashlib
 import io
+import os
 import subprocess
 import tarfile
 from pathlib import Path
@@ -47,11 +48,22 @@ def make(root: Path) -> tuple[str, bytes, list[str]]:
     return f"pool/code/{hashlib.sha256(data).hexdigest()[:20]}.tgz", data, files
 
 
+def bucket() -> str:
+    return "local" if os.environ.get("RK_LOCAL") else os.environ["RK_BUCKET"]
+
+
+def client():
+    """S3, or the folder of `rk local` when RK_LOCAL names it."""
+    if os.environ.get("RK_LOCAL"):
+        from ..wiring.local import folder_s3
+        return folder_s3()
+    import boto3
+    return boto3.client("s3")
+
+
 def upload(root: Path, bucket: str, s3=None) -> tuple[str, int, float]:
     key, data, files = make(root)
-    if s3 is None:
-        import boto3
-        s3 = boto3.client("s3")
+    s3 = s3 or client()
     if not s3.list_objects_v2(Bucket=bucket, Prefix=key).get("KeyCount"):
         s3.put_object(Bucket=bucket, Key=key, Body=data)
     return key, len(files), len(data) / 1e6

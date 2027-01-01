@@ -19,6 +19,7 @@ Rules, not a file list. Terms: `GLOSSARY.md`. Decisions: `docs/adr/`.
 - `apps/api` uses `apps/tick` for the tick lock and the settings.
 - `adapters/kaggle/kernel_main.py` is the source of every kernel: one file, stdlib, no `rk` import. It runs the worker on links.
 - `adapters/aws/state_machine.py` turns a flow into the JSON of Step Functions; `adapters/memory/fake_flow_runner.py` walks the same JSON in tests.
+- `apps/local` is `rk local`; `apps/wiring/local.py` gives it `adapters/local` (SQLite, a folder, processes) and the flow walker of `adapters/memory`.
 - `apps/light` runs in a Lambda or a container with access to S3 only.
 - `apps/worker/main.py` runs inside a sandbox as `python -c`: one file, stdlib and boto3, no `rk` import.
 - `rk/{cli,runner,manifest,gpu,store,notify}.py` are `rk run`, outside the layers. Only `core` is closed to them; `notify` also serves the Telegram adapter and the tick.

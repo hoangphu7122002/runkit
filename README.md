@@ -12,7 +12,23 @@ A personal GPU job gateway. One command or one page sends training, batch infere
 - **Model endpoints.** Chat and embedding models with vLLM, one key per app, daily limits. A model starts when an app calls it and sleeps when idle.
 - **Stateless.** State lives in DynamoDB and S3 only. Any function or GPU machine can die at any point.
 
-## Architecture
+## Try it on your machine
+
+No AWS, no Modal, no account. Needs [uv](https://docs.astral.sh/uv/), on macOS or Linux (Windows: WSL).
+
+```
+uvx --from git+https://github.com/hoangphu7122002/runkit rk local --demo
+```
+
+Open http://127.0.0.1:8765. The demo sends one job and two flows; the flow `submit` waits for your approval on the page. To see a job resume, kill its process while it runs: the next try goes on from its checkpoint.
+
+![The page of rk local](docs/assets/screenshots/local.png)
+
+![rk local](docs/assets/localhost.png)
+
+Your own repo: `rk local` prints three variables for a second terminal, then `rk init`, `rk go`, `rk flow run ...` work as with the cloud. Jobs run as you, without isolation, so send only code you trust. More in [`docs/runbooks/local.md`](docs/runbooks/local.md).
+
+## Architecture in the cloud
 
 AWS decides and remembers, Modal and Kaggle only compute.
 
@@ -26,14 +42,21 @@ A flow file is compiled to one Step Functions machine, with versions. While a jo
 
 ### The four flows
 
-![Steps of each flow](docs/assets/flow-steps.png)
+**[`batch-infer`](flows/inference/batch-infer.yml)**: embedding or labelling much data. A trial on Modal measures the speed, the work is split, a lost shard resumes alone.
 
-| Flow | Use it for | Steps |
-|---|---|---|
-| [`batch-infer`](flows/inference/batch-infer.yml) | embedding or labelling much data | trial, plan, infer (split), merge |
-| [`evaluate`](flows/eval/evaluate.yml) | scoring one or more runs | run, metrics, good-enough |
-| [`sweep`](flows/eval/sweep.yml) | finding the best of many settings | try on 5 %, metrics, full |
-| [`submit`](flows/submit/submit.yml) | preparing a competition file | tracks, package, review by a person |
+![batch-infer](docs/assets/flows/batch-infer.png)
+
+**[`evaluate`](flows/eval/evaluate.yml)**: score runs side by side, pass only when the best number is high enough.
+
+![evaluate](docs/assets/flows/evaluate.png)
+
+**[`sweep`](flows/eval/sweep.yml)**: many settings on a little data, then only the best one on everything.
+
+![sweep](docs/assets/flows/sweep.png)
+
+**[`submit`](flows/submit/submit.yml)**: tracks of a competition side by side, one checked file, then a person decides.
+
+![submit](docs/assets/flows/submit.png)
 
 `evaluate` as a file:
 
@@ -70,12 +93,12 @@ Screenshots show the development page over made-up data (`make dev-web`: no clou
 
 It was built for one operator. Roles for several users do not exist yet.
 
-## Quick start
+## Quick start in the cloud
 
 Needs a set-up pool (`docs/runbooks/operate.md`). In the repo you want to run:
 
 ```
-uv tool install '~/runkit[gateway]'     # once
+uv tool install 'rk[gateway] @ git+https://github.com/hoangphu7122002/runkit'   # once
 export RK_BUCKET=<bucket>             # or in ~/.config/rk/gateway.env
 rk init                                       # writes gpu.yaml: set the command
 rk go exp.yaml                                # trial, price, confirm, run (no file: first profile)
@@ -90,6 +113,7 @@ make -C ~/runkit dev-web                # the web page over fakes
 
 | Command | Does |
 |---|---|
+| `rk local [--demo]` | the whole gateway on this machine |
 | `rk init` | write `gpu.yaml` in this repo |
 | `rk go [exp.yaml ...]` | `make smoke` if present, trial, confirm, run; `--profile`, `--gpu`, `--hours`, `--priority`, `--no-trial`, `-y`, `--wait` |
 | `rk cost [exp.yaml]` | measure on several GPUs |
